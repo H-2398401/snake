@@ -6,7 +6,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image("food", "/public/sprites/food.png");
+    this.load.image("food", "./public/sprites/food.png");
   }
 
   init(data) {
