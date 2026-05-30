@@ -1,0 +1,207 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>贪吃蛇</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #0a0a0f;
+      overflow: hidden;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    #game-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: 600px;
+      width: 100%;
+      padding: 8px;
+    }
+    /* HUD */
+    #hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 600px;
+      padding: 6px 12px;
+      color: #e0e0e0;
+      font-size: clamp(14px, 3.5vw, 18px);
+      pointer-events: none;
+    }
+    #hud .score { color: #4ade80; font-weight: 700; }
+    #hud .best  { color: #a78bfa; }
+    /* Canvas container */
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      aspect-ratio: 1 / 1;
+    }
+    #game-canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      border: 2px solid #1e1e2e;
+      border-radius: 6px;
+      background: #0f0f18;
+    }
+    /* Overlay */
+    #overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #overlay.active { pointer-events: auto; }
+    #overlay .panel {
+      background: rgba(15, 15, 30, 0.92);
+      border: 1px solid #2e2e4e;
+      border-radius: 12px;
+      padding: clamp(20px, 5vw, 32px) clamp(28px, 7vw, 48px);
+      text-align: center;
+      color: #e0e0e0;
+      backdrop-filter: blur(8px);
+      display: none;
+    }
+    #overlay.active .panel { display: block; }
+    #overlay h2 {
+      font-size: clamp(20px, 5vw, 28px);
+      margin-bottom: 12px;
+      color: #4ade80;
+    }
+    #overlay .subtitle { font-size: clamp(12px, 3vw, 14px); color: #888; margin-bottom: 20px; }
+    #overlay .final-score { font-size: clamp(16px, 4vw, 20px); color: #facc15; margin-bottom: 8px; }
+    #overlay button {
+      background: #4ade80; color: #0a0a0f; border: none;
+      padding: 10px 32px; font-size: clamp(14px, 3.5vw, 16px); font-weight: 600;
+      border-radius: 8px; cursor: pointer; transition: background 0.15s;
+      touch-action: manipulation;
+    }
+    #overlay button:hover { background: #22c55e; }
+    #overlay button:active { background: #16a34a; }
+    #controls-hint { margin-top: 14px; font-size: clamp(11px, 2.5vw, 13px); color: #666; }
+    #controls-hint kbd {
+      background: #1e1e2e; border: 1px solid #333;
+      border-radius: 4px; padding: 2px 6px; font-family: inherit; color: #aaa;
+    }
+    /* Touch D-pad */
+    #dpad {
+      display: none;
+      width: 100%;
+      max-width: 360px;
+      padding: 4px 0 8px;
+    }
+    #dpad-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      gap: 4px;
+      aspect-ratio: 1 / 1;
+    }
+    .dpad-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(30, 30, 50, 0.7);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+      border-radius: 10px;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: clamp(20px, 6vw, 28px);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: rgba(74, 222, 128, 0.3);
+      border-color: rgba(74, 222, 128, 0.6);
+      color: #4ade80;
+    }
+    .dpad-empty {
+      /* empty grid cell */
+      pointer-events: none;
+    }
+    #dpad-up    { grid-column: 2; grid-row: 1; }
+    #dpad-left  { grid-column: 1; grid-row: 2; }
+    #dpad-right { grid-column: 3; grid-row: 2; }
+    #dpad-down  { grid-column: 2; grid-row: 3; }
+
+    /* Show D-pad only on touch/mobile */
+    @media (pointer: coarse) {
+      #dpad { display: block; }
+      #controls-hint { display: none; }
+    }
+    @media (max-width: 640px) {
+      #dpad { display: block; }
+      #controls-hint { display: none; }
+    }
+    /* Hide D-pad on desktop with fine pointer */
+    @media (pointer: fine) and (min-width: 641px) {
+      #dpad { display: none; }
+      #controls-hint { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="hud">
+      <span>🍎 得分: <span class="score" id="score-display">0</span></span>
+      <span>🏆 最佳: <span class="best" id="best-display">0</span></span>
+    </div>
+    <div id="canvas-container">
+      <canvas id="game-canvas"></canvas>
+      <div id="overlay" class="active">
+        <div class="panel" id="menu-panel" style="display:block">
+          <h2>🐍 贪吃蛇</h2>
+          <p class="subtitle">经典街机游戏</p>
+          <button id="btn-start">开始游戏</button>
+          <p id="controls-hint">
+            <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+          </p>
+        </div>
+        <div class="panel" id="gameover-panel">
+          <h2>💀 游戏结束</h2>
+          <p class="final-score">得分: <span id="final-score">0</span></p>
+          <p class="subtitle" id="new-best-msg" style="display:none;color:#facc15">🎉 新纪录!</p>
+          <button id="btn-restart">再来一局</button>
+        </div>
+      </div>
+    </div>
+    <!-- Touch D-pad -->
+    <div id="dpad">
+      <div id="dpad-grid">
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" id="dpad-up"    data-dir="up">▲</button>
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" id="dpad-left"  data-dir="left">◀</button>
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" id="dpad-right" data-dir="right">▶</button>
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" id="dpad-down"  data-dir="down">▼</button>
+        <div class="dpad-empty"></div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
