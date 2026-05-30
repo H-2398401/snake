@@ -13,15 +13,11 @@ const config = {
   backgroundColor: "#0f0f18",
   scene: [GameScene],
   banner: false,
-  scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-  },
 };
 
 const game = new Phaser.Game(config);
 
-// ── Keyboard ──────────────────────────────────────────
+// ── Keyboard ──
 const keyMap = {
   ArrowUp: Direction.Up, ArrowDown: Direction.Down,
   ArrowLeft: Direction.Left, ArrowRight: Direction.Right,
@@ -34,7 +30,7 @@ window.addEventListener("keydown", (e) => {
   if (dir) { e.preventDefault(); gameState.setDirection(dir); }
 });
 
-// ── Touch D-pad ───────────────────────────────────────
+// ── Touch D-pad ──
 const dirMap = {
   up: Direction.Up, down: Direction.Down,
   left: Direction.Left, right: Direction.Right,
@@ -43,33 +39,21 @@ const dirMap = {
 document.querySelectorAll(".dpad-btn").forEach((btn) => {
   const dir = dirMap[btn.dataset.dir];
   if (!dir) return;
-
   btn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     gameState.setDirection(dir);
     btn.classList.add("pressed");
   });
-
-  btn.addEventListener("pointerup", (e) => {
-    e.preventDefault();
-    btn.classList.remove("pressed");
-  });
-
-  btn.addEventListener("pointerleave", (e) => {
-    btn.classList.remove("pressed");
-  });
-
-  btn.addEventListener("pointercancel", (e) => {
-    btn.classList.remove("pressed");
-  });
+  btn.addEventListener("pointerup", (e) => { e.preventDefault(); btn.classList.remove("pressed"); });
+  btn.addEventListener("pointerleave", () => btn.classList.remove("pressed"));
+  btn.addEventListener("pointercancel", () => btn.classList.remove("pressed"));
 });
 
-// Prevent double-tap zoom on D-pad
 document.getElementById("dpad")?.addEventListener("touchstart", (e) => {
   e.preventDefault();
 }, { passive: false });
 
-// ── Buttons ───────────────────────────────────────────
+// ── Buttons ──
 function startGame() {
   gameState.start();
   const ov = document.getElementById("overlay");
@@ -84,6 +68,7 @@ function startGame() {
 document.getElementById("btn-start")?.addEventListener("click", startGame);
 document.getElementById("btn-restart")?.addEventListener("click", startGame);
 
+// ── Init ──
 const bestEl = document.getElementById("best-display");
 if (bestEl) bestEl.textContent = String(gameState.bestScore);
 
